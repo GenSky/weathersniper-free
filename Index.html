@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>WeatherSniper Free (HTML Only)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{--bg:#070A12;--panel:#0E1628;--panel2:#0B1222;--line:#1A2A4A;--txt:#E6F0FF;--muted:#93A4C7;--accent:#39D0FF;--accent2:#B2FF5A;--warn:#FFB020;--bad:#FF5C7A;--good:#7CFFB2;}
+    *{box-sizing:border-box}
+    body{margin:0;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;background:radial-gradient(1200px 700px at 20% 0%, rgba(57,208,255,.16), transparent 55%),radial-gradient(1100px 600px at 90% 10%, rgba(178,255,90,.10), transparent 60%),linear-gradient(180deg,#050713 0%,#070A12 100%);color:var(--txt);}
+    a{color:var(--accent)}
+    .wrap{max-width:1100px;margin:0 auto}
+    .sticky{position:sticky;top:0;z-index:9999;background:rgba(7,10,18,.88);backdrop-filter:blur(10px);border:1px solid rgba(57,208,255,.18);border-radius:12px;padding:12px 12px 10px;margin-bottom:12px;}
+    .titleRow{display:flex;gap:10px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+    h1{font-size:18px;margin:0;letter-spacing:.6px;text-shadow:0 0 16px rgba(57,208,255,.18);}
+    .sub{color:var(--muted);font-size:12px;margin-top:6px}
+    .pill{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid rgba(57,208,255,.22);border-radius:999px;background:rgba(14,22,40,.6);font-size:12px;color:var(--txt)}
+    .pill b{color:var(--accent)}
+    .grid{display:grid;gap:12px}
+    @media(min-width:860px){.grid2{grid-template-columns:1.2fr .8fr}}
+    .card{border:1px solid rgba(57,208,255,.16);background:linear-gradient(180deg, rgba(14,22,40,.92), rgba(11,18,34,.88));border-radius:14px;padding:12px;box-shadow:0 0 0 1px rgba(178,255,90,.05) inset,0 10px 30px rgba(0,0,0,.25);}
+    .card h3{margin:0 0 10px;font-size:13px;color:var(--accent);letter-spacing:.4px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .controls input{background:rgba(7,10,18,.6);border:1px solid rgba(57,208,255,.22);color:var(--txt);padding:8px 10px;border-radius:10px;font-size:12px;outline:none;}
+    .controls button{background:linear-gradient(90deg, rgba(57,208,255,.18), rgba(178,255,90,.14));border:1px solid rgba(57,208,255,.30);color:var(--txt);padding:8px 12px;border-radius:10px;font-size:12px;cursor:pointer;}
+    .controls button:active{transform:translateY(1px)}
+    .note{color:var(--muted);font-size:12px;line-height:1.4}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th,td{border-bottom:1px solid rgba(57,208,255,.12);padding:8px 6px;text-align:center;}
+    th{color:var(--muted);font-weight:600}
+    td.left,th.left{text-align:left}
+    .badge{font-size:11px;padding:3px 8px;border-radius:999px;display:inline-block;border:1px solid rgba(57,208,255,.22);color:var(--muted)}
+    .ok{color:var(--good);border-color:rgba(124,255,178,.25)}
+    .warn{color:var(--warn);border-color:rgba(255,176,32,.28)}
+    details summary{cursor:pointer;list-style:none}
+    details summary::-webkit-details-marker{display:none}
+    .summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid rgba(57,208,255,.18);background:rgba(7,10,18,.45);margin-bottom:10px;font-size:12px;color:var(--txt)}
+    .summary span{color:var(--muted)}
+    .mini{font-size:11px;color:var(--muted);margin-top:8px}
+    .hscroll{display:flex;gap:8px;overflow:auto;padding-bottom:6px}
+    .tile{min-width:108px;border:1px solid rgba(57,208,255,.16);background:rgba(7,10,18,.40);border-radius:12px;padding:8px;text-align:left;}
+    .tile .t{color:var(--muted);font-size:11px}
+    .tile .v{font-size:18px;color:var(--txt);margin-top:4px}
+    .tile .s{color:var(--muted);font-size:11px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    iframe{width:100%;border:0;border-radius:12px;aspect-ratio:16/9;background:#000}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sticky">
+    <div class="titleRow">
+      <div>
+        <h1>WEATHERSNIPER — Free HTML Edition</h1>
+        <div class="sub" id="subtitle">Loading…</div>
+      </div>
+      <div class="row">
+        <div class="pill">Mode: <b>Free</b> <span class="badge ok">Open‑Meteo + NWS</span></div>
+      </div>
+    </div>
+    <div class="row controls" style="margin-top:10px">
+      <input id="locName" value="SFO — San Francisco, CA" style="min-width:240px" />
+      <input id="lat" value="37.6213" inputmode="decimal" />
+      <input id="lon" value="-122.3790" inputmode="decimal" />
+      <button id="runBtn">Refresh</button>
+      <span class="note">Tip: Free because it uses Open‑Meteo + NWS only. WeatherAPI/AccuWeather need a proxy (optional).</span>
+    </div>
+  </div>
+
+  <div class="grid grid2">
+    <div class="card">
+      <h3>Next 24 Hours (NWS Hourly)</h3>
+      <div id="hourlyStatus" class="mini">—</div>
+      <div class="hscroll" id="hourlyTiles"></div>
+    </div>
+    <div class="card">
+      <h3>Recent Observations (NWS Station)</h3>
+      <div id="obsStatus" class="mini">—</div>
+      <div class="hscroll" id="obsTiles"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Forecast vs Observed (Next 24h)</h3>
+    <div class="mini" id="chartStatus">—</div>
+    <canvas id="tempChart" height="120"></canvas>
+  </div>
+
+  <div class="card">
+    <h3>3-Day Daily Forecast (4 Sources)</h3>
+    <div class="mini" id="dailyStatus">—</div>
+    <table>
+      <thead>
+        <tr>
+          <th class="left">Date</th>
+          <th>Open‑Meteo<br><span class="badge">High/Low</span></th>
+          <th>NWS<br><span class="badge">High/Low</span></th>
+          <th>WeatherAPI<br><span class="badge warn">Proxy needed</span></th>
+          <th>AccuWeather<br><span class="badge warn">Proxy needed</span></th>
+        </tr>
+      </thead>
+      <tbody id="dailyBody"></tbody>
+    </table>
+    <div class="mini">WeatherAPI + AccuWeather usually block browser calls or require keys. For a free setup, we can add a tiny Cloudflare Worker proxy later.</div>
+  </div>
+
+  <div class="card">
+    <h3>YouTube Weather Feed</h3>
+    <details open>
+      <summary class="summary">
+        <div>Live weather streams</div>
+        <span>tap to collapse</span>
+      </summary>
+      <div class="grid" style="gap:10px">
+        <iframe src="https://www.youtube.com/embed/live_stream?channel=UCNye-wNBqNL5ZzHSJj3l8Bg" title="Weather Live 1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        <iframe src="https://www.youtube.com/embed/live_stream?channel=UCrVqZKc6sU3J0GJp5wF2m9A" title="Weather Live 2" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <div class="mini">If a stream shows “unavailable”, swap the channel ID (some channels disallow embeds).</div>
+    </details>
+  </div>
+</div>
+
+<script>
+function dayKeyFromISO(iso){ return (iso || "").slice(0,10); }
+function hourKeyFromISO(iso){ return (iso || "").slice(0,13) + ":00"; }
+function fmtHour(iso){ try{ const d=new Date(iso); return d.toLocaleString(undefined,{hour:'numeric',minute:'2-digit'});}catch{return iso;} }
+function cToF(c){ return Math.round((c*9/5)+32); }
+
+const el = {
+  subtitle: document.getElementById('subtitle'),
+  locName: document.getElementById('locName'),
+  lat: document.getElementById('lat'),
+  lon: document.getElementById('lon'),
+  runBtn: document.getElementById('runBtn'),
+  hourlyStatus: document.getElementById('hourlyStatus'),
+  obsStatus: document.getElementById('obsStatus'),
+  dailyStatus: document.getElementById('dailyStatus'),
+  chartStatus: document.getElementById('chartStatus'),
+  hourlyTiles: document.getElementById('hourlyTiles'),
+  obsTiles: document.getElementById('obsTiles'),
+  dailyBody: document.getElementById('dailyBody')
+};
+
+let chart;
+
+async function fetchOpenMeteoDaily(lat, lon){
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&daily=temperature_2m_max,temperature_2m_min&timezone=auto`;
+  const res = await fetch(url, {headers:{'accept':'application/json'}});
+  if(!res.ok) throw new Error(`Open-Meteo ${res.status}`);
+  const data = await res.json();
+  const map = {};
+  const t = data?.daily?.time || [];
+  const hi = data?.daily?.temperature_2m_max || [];
+  const lo = data?.daily?.temperature_2m_min || [];
+  for(let i=0;i<t.length;i++){
+    const k = dayKeyFromISO(t[i]);
+    map[k] = { highF: cToF(hi[i]), lowF: cToF(lo[i]) };
+  }
+  return { map, timezone: data?.timezone || 'auto' };
+}
+
+async function fetchNwsPoints(lat, lon){
+  const url = `https://api.weather.gov/points/${lat},${lon}`;
+  const res = await fetch(url, {headers:{'accept':'application/geo+json'}});
+  if(!res.ok) throw new Error(`NWS points ${res.status}`);
+  const data = await res.json();
+  const p = data?.properties || {};
+  return { forecast:p.forecast, forecastHourly:p.forecastHourly, stations:p.observationStations };
+}
+async function fetchNwsForecast(url){
+  const res = await fetch(url, {headers:{'accept':'application/geo+json'}});
+  if(!res.ok) throw new Error(`NWS forecast ${res.status}`);
+  const data = await res.json();
+  return data?.properties?.periods || [];
+}
+async function fetchNwsStations(stationsUrl){
+  const res = await fetch(stationsUrl, {headers:{'accept':'application/geo+json'}});
+  if(!res.ok) throw new Error(`NWS stations ${res.status}`);
+  const data = await res.json();
+  const feats = data?.features || [];
+  return feats.map(f => f?.properties?.stationIdentifier).filter(Boolean);
+}
+async function fetchNwsObservations(stationId, limit=50){
+  const url = `https://api.weather.gov/stations/${stationId}/observations?limit=${limit}`;
+  const res = await fetch(url, {headers:{'accept':'application/geo+json'}});
+  if(!res.ok) throw new Error(`NWS obs ${res.status}`);
+  const data = await res.json();
+  const feats = data?.features || [];
+  return feats.map(f => {
+    const p = f?.properties || {};
+    const tC = p?.temperature?.value;
+    return { timestamp:p.timestamp, tempF:(tC==null?null:cToF(tC)), text:(p.textDescription||'') };
+  }).filter(x => x.timestamp);
+}
+
+function buildMasterDays(now=new Date(), days=3, cutoffHour=18){
+  const start = new Date(now);
+  if(start.getHours() >= cutoffHour) start.setDate(start.getDate()+1);
+  start.setHours(0,0,0,0);
+  const list = [];
+  for(let i=0;i<days;i++){
+    const d = new Date(start);
+    d.setDate(start.getDate()+i);
+    list.push(d.toISOString().slice(0,10));
+  }
+  return list;
+}
+function nwsDailyMapFromPeriods(periods){
+  const map = {};
+  for(const p of periods){
+    const k = dayKeyFromISO(p.startTime);
+    map[k] ||= { highF:null, lowF:null };
+    if(p.isDaytime) map[k].highF = p.temperature;
+    else map[k].lowF = p.temperature;
+  }
+  return map;
+}
+function sliceNext24Hourly(periods){
+  return periods.slice(0,24).map(p => ({ startTime:p.startTime, tempF:p.temperature, short:(p.shortForecast||'') }));
+}
+function mapObsToHour(observations){
+  const map = {};
+  for(const o of observations){
+    const key = hourKeyFromISO(o.timestamp);
+    if(map[key] == null && o.tempF != null) map[key] = o;
+  }
+  return map;
+}
+function buildChartData(hourly24, obsMap){
+  return hourly24.map(h => {
+    const key = hourKeyFromISO(h.startTime);
+    return { time:key, label:fmtHour(h.startTime), forecast:h.tempF, observed:(obsMap[key]?.tempF ?? null) };
+  });
+}
+
+function renderTiles(container, items, type){
+  container.innerHTML = '';
+  for(const it of items){
+    const div = document.createElement('div');
+    div.className = 'tile';
+    if(type === 'hourly'){
+      div.innerHTML = `<div class="t">${fmtHour(it.startTime)}</div><div class="v">${it.tempF ?? '—'}°</div><div class="s">${it.short || ''}</div>`;
+    } else {
+      div.innerHTML = `<div class="t">${fmtHour(it.timestamp)}</div><div class="v">${it.tempF ?? '—'}°</div><div class="s">${it.text || ''}</div>`;
+    }
+    container.appendChild(div);
+  }
+}
+function renderDaily(masterDays, meteoMap, nwsMap){
+  el.dailyBody.innerHTML = '';
+  for(const d of masterDays){
+    const m = meteoMap[d];
+    const n = nwsMap[d];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="left">${d}</td><td>${m ? `${m.highF} / ${m.lowF}` : '—'}</td><td>${n ? `${n.highF ?? '—'} / ${n.lowF ?? '—'}` : '—'}</td><td>—</td><td>—</td>`;
+    el.dailyBody.appendChild(tr);
+  }
+}
+function renderChart(chartData){
+  const ctx = document.getElementById('tempChart');
+  const labels = chartData.map(r => r.label);
+  const forecast = chartData.map(r => r.forecast);
+  const observed = chartData.map(r => r.observed);
+  if(chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type:'line',
+    data:{ labels, datasets:[
+      { label:'Forecast (NWS)', data:forecast, borderColor:'#39D0FF', tension:0.25 },
+      { label:'Observed', data:observed, borderColor:'#7CFFB2', tension:0.25 }
+    ]},
+    options:{
+      plugins:{
+        legend:{ labels:{ color:'#E6F0FF' } },
+        tooltip:{ callbacks:{ afterBody:(items)=>{
+          const i = items?.[0]?.dataIndex ?? 0;
+          const row = chartData[i];
+          if(!row) return '';
+          if(row.observed == null) return 'Observed: —';
+          const delta = Math.round((row.observed - row.forecast)*10)/10;
+          return `Δ (obs-forecast): ${delta}°`;
+        }}}
+      },
+      scales:{ x:{ ticks:{ color:'#93A4C7' } }, y:{ ticks:{ color:'#93A4C7' } } }
+    }
+  });
+}
+
+async function run(){
+  const loc = el.locName.value.trim() || 'Location';
+  const lat = el.lat.value.trim();
+  const lon = el.lon.value.trim();
+
+  el.subtitle.textContent = `Viewing: ${loc}  •  ${new Date().toLocaleString()}`;
+  el.hourlyStatus.textContent = 'Loading NWS hourly…';
+  el.obsStatus.textContent = 'Loading observations…';
+  el.dailyStatus.textContent = 'Loading daily sources…';
+  el.chartStatus.textContent = 'Building chart…';
+
+  const masterDays = buildMasterDays(new Date(), 3, 18);
+
+  try{
+    const [meteo, points] = await Promise.all([
+      fetchOpenMeteoDaily(lat, lon),
+      fetchNwsPoints(lat, lon)
+    ]);
+
+    const [nwsDailyPeriods, nwsHourlyPeriods, stationIds] = await Promise.all([
+      fetchNwsForecast(points.forecast),
+      fetchNwsForecast(points.forecastHourly),
+      fetchNwsStations(points.stations)
+    ]);
+
+    const nwsDailyMap = nwsDailyMapFromPeriods(nwsDailyPeriods);
+    renderDaily(masterDays, meteo.map, nwsDailyMap);
+    el.dailyStatus.textContent = `Open‑Meteo timezone: ${meteo.timezone} • Master days: ${masterDays.join(', ')}`;
+
+    const hourly24 = sliceNext24Hourly(nwsHourlyPeriods);
+    renderTiles(el.hourlyTiles, hourly24, 'hourly');
+    el.hourlyStatus.textContent = `NWS hourly periods: ${nwsHourlyPeriods.length} • showing: ${hourly24.length}`;
+
+    const station = stationIds[0];
+    if(!station){
+      el.obsStatus.textContent = 'No nearby NWS station found.';
+      el.obsTiles.innerHTML = '';
+      el.chartStatus.textContent = 'Chart: observations missing.';
+      renderChart(buildChartData(hourly24, {}));
+      return;
+    }
+
+    const obs = await fetchNwsObservations(station, 50);
+    renderTiles(el.obsTiles, obs.slice(0,12), 'obs');
+    el.obsStatus.textContent = `Station: ${station} • observations loaded: ${obs.length}`;
+
+    const obsMap = mapObsToHour(obs);
+    const chartData = buildChartData(hourly24, obsMap);
+    renderChart(chartData);
+
+    const firstF = hourly24[0]?.startTime?.slice(0,16) ?? '—';
+    const lastF  = hourly24[hourly24.length-1]?.startTime?.slice(0,16) ?? '—';
+    const firstO = obs[obs.length-1]?.timestamp?.slice(0,16) ?? '—';
+    const lastO  = obs[0]?.timestamp?.slice(0,16) ?? '—';
+    el.chartStatus.textContent = `forecastCount=${hourly24.length} • observedCount=${Object.keys(obsMap).length} • firstForecast=${firstF} • lastForecast=${lastF} • firstObserved=${firstO} • lastObserved=${lastO}`;
+
+  }catch(err){
+    console.error(err);
+    el.dailyStatus.textContent = 'Error loading data. Open DevTools Console for details.';
+    el.hourlyStatus.textContent = 'Error loading NWS hourly.';
+    el.obsStatus.textContent = 'Error loading observations.';
+    el.chartStatus.textContent = String(err?.message || err);
+  }
+}
+
+el.runBtn.addEventListener('click', run);
+run();
+</script>
+</body>
+</html>
